@@ -1,0 +1,12 @@
+{
+"actualizado": "2026-12-16T00:00:00Z",
+"productos": [
+{"id": "p1", "marca": "Adidas", "modelo": "Predator", "color": "Coral / dorado", "precio": 65, "foto": "predator-coral-dorado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p2", "marca": "Adidas", "modelo": "Predator", "color": "Blanco / rosado", "precio": 65, "foto": "predator-blanco-rosado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p3", "marca": "Adidas", "modelo": "Predator", "color": "Rosado / dorado", "precio": 65, "foto": "predator-rosado-dorado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p4", "marca": "Adidas", "modelo": "Predator", "color": "Blanco / rojo", "precio": 65, "foto": "predator-blanco-rojo.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p5", "marca": "Adidas", "modelo": "F50", "color": "Rosado / negro", "precio": 65, "foto": "f50-rosado-negro.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p6", "marca": "Adidas", "modelo": "F50 micro tacos", "color": "Rosado / negro", "precio": 65, "foto": "f50-micro-rosado-negro.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
+{"id": "p7", "marca": "Adidas", "modelo": "Copa", "color": "Negro / blanco / rojo", "precio": 65, "foto": "copa-negro-blanco-rojo.jpg", "stock": {"39": 2, "40": 1, "41": 4, "42": 3, "43": 4, "44": 2, "45": 1}}
+]
+}
