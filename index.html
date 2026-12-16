@@ -227,6 +227,9 @@ window.SJ_FOTOS = {
    Cuando vendas un par, baja el número de esa talla. Si llega a 0, sale "agotada".
    Las fotos ya van dentro de este archivo (bloque SJ_FOTOS arriba). */
 const WA = "584144484602";
+/* Inventario desde Google Sheets: pega entre las comillas el link CSV publicado.
+   Si está vacío o falla, se usa el stock de PRODUCTOS de abajo. */
+const SHEET = "";
 const PRODUCTOS = [
   { id: "p1", marca: "Adidas", modelo: "Predator", color: "Coral / dorado", precio: 65, foto: "predator-coral-dorado.jpg", stock: { 36: 2, 37: 2, 38: 1, 39: 2, 41: 3, 42: 2, 43: 2, 44: 2, 45: 1 } },
   { id: "p2", marca: "Adidas", modelo: "Predator", color: "Blanco / rosado", precio: 65, foto: "predator-blanco-rosado.jpg", stock: { 36: 2, 37: 2, 38: 1, 39: 2, 41: 3, 42: 2, 43: 2, 44: 2, 45: 1 } },
@@ -310,7 +313,7 @@ function drawCart() {
   cart = cart.filter(c => line(c) && qty(line(c).p, c.s) > 0);
   const np = cart.reduce((a, c) => a + c.q, 0), tot = "$" + cart.reduce((a, c) => a + line(c).sub, 0);
   $("sjCount").textContent = np;
-  $("sjItems").innerHTML = cart.length ? cart.map((c, k) => { const l = line(c); return `<div class="it">${l.p.foto ? `<img src="${esc(l.p.foto)}" alt="">` : `<span class="ph0"></span>`}<div><b>${esc(name(l.p))}</b><div class="meta">${esc(l.p.color)} · Talla ${c.s}</div></div><b>$${l.sub}</b>
+  $("sjItems").innerHTML = cart.length ? cart.map((c, k) => { const l = line(c); return `<div class="it">${l.p.foto ? `<img src="${esc((window.SJ_FOTOS || {})[l.p.foto] || l.p.foto)}" alt="">` : `<span class="ph0"></span>`}<div><b>${esc(name(l.p))}</b><div class="meta">${esc(l.p.color)} · Talla ${c.s}</div></div><b>$${l.sub}</b>
     <div class="q"><button data-d="${k}" aria-label="Quitar uno">−</button><span>${c.q}</span><button data-u="${k}" aria-label="Agregar uno">+</button></div></div>`; }).join("") : `<p class="meta" style="padding:20px 0">Tu carrito está vacío. Elige una talla en el catálogo.</p>`;
   $("sjTotal").textContent = tot;
   $("sjSend").href = `https://wa.me/${WA}?text=${encodeURIComponent(cart.length ? msg() : "Hola SJ Fut Soccer, quiero información sobre los tacos.")}`;
@@ -348,6 +351,39 @@ function size() {
 $("sjCm").addEventListener("input", size); size();
 
 render();
+
+/* inventario en vivo desde Google Sheets */
+function csv(t) {
+  const rows = [[]]; let v = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { v += '"'; i++; } else q = false; } else v += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { rows[rows.length - 1].push(v); v = ""; }
+    else if (c === "\n") { rows[rows.length - 1].push(v); v = ""; rows.push([]); }
+    else if (c !== "\r") v += c;
+  }
+  rows[rows.length - 1].push(v);
+  return rows.filter(r => r.some(x => x.trim()));
+}
+async function sheet() {
+  if (!SHEET) return;
+  try {
+    const r = await fetch(SHEET + (SHEET.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const [head, ...rows] = csv(await r.text()), hd = head.map(x => x.trim().toLowerCase());
+    const iId = hd.indexOf("id"), iPr = hd.indexOf("precio"), sz = hd.map((x, k) => /^\d+(\.\d+)?$/.test(x) ? k : -1).filter(k => k >= 0);
+    if (iId < 0 || !sz.length) return;
+    rows.forEach(row => {
+      const p = list.find(x => x.id === (row[iId] || "").trim()); if (!p) return;
+      const pr = parseFloat((row[iPr] || "").replace(/[$\s]/g, "").replace(",", ".")); if (pr > 0) p.precio = pr;
+      const st = {}; sz.forEach(k => { const c = (row[k] || "").trim(); if (c !== "") st[hd[k]] = Math.max(0, parseInt(c, 10) || 0); });
+      p.stock = st;
+    });
+    render(); show(cur);
+  } catch (e) {}
+}
+sheet();
 }
 </script>
 </body>
