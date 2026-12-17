@@ -54,6 +54,7 @@ button{cursor:pointer}
 .lock b{color:var(--ink)}
 
 /* kpis */
+.kpis.money{margin-top:-8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;border-left:3px solid var(--green)}
 .kpi b{display:block;font:700 38px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
@@ -364,7 +365,10 @@ async function refresh() { status("Actualizando…", "busy"); try { await load()
 function apView() {
   const ps = pend().sort((a, b) => (a.entrega || "9").localeCompare(b.entrega || "9") || (a.creado || "").localeCompare(b.creado || ""));
   const deben = aps.filter(a => a.estado === "entregado" && a.debe && resto(a) > 0);
-  const debe = ps.concat(deben).reduce((s, a) => s + resto(a), 0);
+  const porCobrar = ps.reduce((s, a) => s + resto(a), 0), teDeben = deben.reduce((s, a) => s + resto(a), 0);
+  // ingresado: abonos de pendientes + entregados (completo, salvo los que deben: solo lo abonado)
+  const ingresado = aps.reduce((s, a) => s + (a.estado === "apartado" ? (+a.abono || 0) : a.estado === "entregado" ? (a.debe ? (+a.abono || 0) : (+a.total || 0)) : 0), 0);
+  const nEnt = aps.filter(a => a.estado === "entregado").length;
   const nm = ps.filter(a => a.entrega === manana()).length, nh = ps.filter(a => a.entrega === hoy()).length;
   const ent = aps.filter(a => a.estado !== "apartado" && !deben.includes(a)).sort((a, b) => (b.cerrado || "").localeCompare(a.cerrado || "")).slice(0, 12);
   return `<main class="wrap">
@@ -372,7 +376,11 @@ function apView() {
       <div class="kpi w"><b>${ps.length}</b><span>pares apartados</span></div>
       <div class="kpi"><b>${nh}</b><span>para entregar hoy</span></div>
       <div class="kpi"><b>${nm}</b><span>para mañana</span></div>
-      <div class="kpi r"><b>${money(debe)}</b><span>por cobrar${deben.length ? ` · ${deben.length} ya entregado${deben.length > 1 ? "s" : ""}` : ""}</span></div>
+    </div>
+    <div class="kpis money">
+      <div class="kpi"><b style="color:var(--green)">${money(ingresado)}</b><span>ingresado · ${nEnt} entregado${nEnt === 1 ? "" : "s"}</span></div>
+      <div class="kpi r"><b style="color:var(--bad)">${money(teDeben)}</b><span>te deben${deben.length ? ` · ${deben.length} cliente${deben.length > 1 ? "s" : ""}` : ""}</span></div>
+      <div class="kpi w"><b>${money(porCobrar)}</b><span>por cobrar al entregar</span></div>
     </div>
     ${apMode === "local" ? `<div class="note"><b>Se guardan solo en este iPad.</b> Funcionan igual, pero para tenerlos respaldados crea el repo privado <b>sjfutsoccer-datos</b> en GitHub y agrégalo a tu clave. Se pasan solos.</div>` : ""}
     <button class="btn go big" id="newAp" style="width:100%;margin-bottom:18px">+ Nuevo apartado</button>
