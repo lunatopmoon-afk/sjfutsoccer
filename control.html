@@ -238,14 +238,18 @@ async function loadAps() {
   } catch (e) { if (apMode !== "repo") { apMode = "local"; aps = localAps(); } }
   await importHash();
 }
+window.addEventListener("hashchange", () => { if (token && data) importHash().then(draw); });
 // enlace #importar=<base64url JSON>: agrega apartados ya descontados del inventario (no toca el stock)
 async function importHash() {
   const m = location.hash.match(/^#importar=([\w-]+)/); if (!m) return;
   history.replaceState(null, "", location.pathname + location.search);
   let list; try { list = JSON.parse(unb64(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) { toast("El enlace de apartados no sirve."); return; }
-  const nuevos = (Array.isArray(list) ? list : []).filter(x => x && x.id && !aps.some(y => y.id === x.id));
+  list = (Array.isArray(list) ? list : []).filter(x => x && x.id);
+  // _upd: corrige datos de un apartado que ya existe (no toca estado ni stock)
+  const fix = (a, x) => { const { _upd, estado, cerrado, ...v } = x; const y = a.find(z => z.id === x.id); if (y) Object.assign(y, v); else a.push({ estado: "apartado", ...v }); };
+  const nuevos = list.filter(x => x._upd || !aps.some(y => y.id === x.id));
   if (!nuevos.length) return;
-  if (await changeAps(a => nuevos.forEach(x => { if (!a.some(y => y.id === x.id)) a.push(x); }), "Agregar apartados")) {
+  if (await changeAps(a => nuevos.forEach(x => { if (x._upd) fix(a, x); else if (!a.some(y => y.id === x.id)) a.push(x); }), "Agregar apartados")) {
     view = "apt"; try { localStorage.setItem("sjctl.view", view); } catch (e) {}
     toast(nuevos.length === 1 ? "Se agregó 1 apartado" : `Se agregaron ${nuevos.length} apartados`);
   }
