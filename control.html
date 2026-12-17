@@ -132,6 +132,9 @@ button{cursor:pointer}
 .done h3{font-size:22px;margin-bottom:10px}
 .dl{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--mute)}
 .dl b{color:var(--ink)}
+.dl.debe{align-items:center}
+.dacts{display:flex;gap:8px;flex:none}
+.dacts .btn{padding:10px 14px;min-height:0}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .form .full{grid-column:1/-1}
 .fld{display:grid;gap:4px}
@@ -201,10 +204,10 @@ async function change(fn, msg) {
   busy = false; status("No se pudo guardar", "err"); toast("No se pudo guardar. Revisa tu internet e intenta otra vez."); draw(); return false;
 }
 function status(t, c) { const s = $("#st"); if (s) { s.textContent = t; s.className = "st " + (c || ""); } }
-let tt; function toast(t, act) {
-  $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(t)}</span>${act ? `<button id="undo">Deshacer</button>` : ""}</div>`;
+let tt; function toast(t, act, lbl) {
+  $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(t)}</span>${act ? `<button id="undo">${esc(lbl || "Deshacer")}</button>` : ""}</div>`;
   if (act) $("#undo").onclick = () => { $("#toast").innerHTML = ""; act(); };
-  clearTimeout(tt); tt = setTimeout(() => { $("#toast").innerHTML = ""; }, act ? 6000 : 2600);
+  clearTimeout(tt); tt = setTimeout(() => { $("#toast").innerHTML = ""; }, act ? 8000 : 2600);
 }
 
 /* ---------- apartados: repo privado, o este equipo si no hay repo ---------- */
@@ -246,7 +249,8 @@ async function importHash() {
   let list; try { list = JSON.parse(unb64(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) { toast("El enlace de apartados no sirve."); return; }
   list = (Array.isArray(list) ? list : []).filter(x => x && x.id);
   // _upd: corrige datos de un apartado que ya existe (no toca estado ni stock)
-  const fix = (a, x) => { const { _upd, estado, cerrado, ...v } = x; const y = a.find(z => z.id === x.id); if (y) Object.assign(y, v); else a.push({ estado: "apartado", ...v }); };
+  const fix = (a, x) => { const { _upd, _estado, estado, cerrado, ...v } = x; let y = a.find(z => z.id === x.id); if (y) Object.assign(y, v); else { y = { estado: "apartado", ...v }; a.push(y); }
+    if (_estado === "entregado" && y.estado === "apartado") { y.estado = "entregado"; y.cerrado = new Date().toISOString(); } };
   const nuevos = list.filter(x => x._upd || !aps.some(y => y.id === x.id));
   if (!nuevos.length) return;
   if (await changeAps(a => nuevos.forEach(x => { if (x._upd) fix(a, x); else if (!a.some(y => y.id === x.id)) a.push(x); }), "Agregar apartados")) {
@@ -347,6 +351,7 @@ document.addEventListener("click", e => {
   const ed = e.target.closest("[data-edit]"); if (ed) return editSheet(+ed.dataset.edit);
   const tb = e.target.closest("[data-view]"); if (tb) { view = tb.dataset.view; try { localStorage.setItem("sjctl.view", view); } catch (er) {} return draw(); }
   if (e.target.id === "newAp") return apSheet(null);
+  const pg = e.target.closest("[data-pag]"); if (pg) return arm(pg, () => pagado(pg.dataset.pag));
   const en = e.target.closest("[data-ent]"); if (en) return arm(en, () => cerrarAp(en.dataset.ent, "entregado"));
   const cn = e.target.closest("[data-can]"); if (cn) return arm(cn, () => cerrarAp(cn.dataset.can, "cancelado"));
   const ae = e.target.closest("[data-apedit]"); if (ae) return apSheet(aps.find(x => x.id === ae.dataset.apedit));
@@ -358,23 +363,27 @@ async function refresh() { status("Actualizando…", "busy"); try { await load()
 
 function apView() {
   const ps = pend().sort((a, b) => (a.entrega || "9").localeCompare(b.entrega || "9") || (a.creado || "").localeCompare(b.creado || ""));
-  const debe = ps.reduce((s, a) => s + Math.max(0, (+a.total || 0) - (+a.abono || 0)), 0);
+  const deben = aps.filter(a => a.estado === "entregado" && a.debe && resto(a) > 0);
+  const debe = ps.concat(deben).reduce((s, a) => s + resto(a), 0);
   const nm = ps.filter(a => a.entrega === manana()).length, nh = ps.filter(a => a.entrega === hoy()).length;
-  const ent = aps.filter(a => a.estado !== "apartado").sort((a, b) => (b.cerrado || "").localeCompare(a.cerrado || "")).slice(0, 12);
+  const ent = aps.filter(a => a.estado !== "apartado" && !deben.includes(a)).sort((a, b) => (b.cerrado || "").localeCompare(a.cerrado || "")).slice(0, 12);
   return `<main class="wrap">
     <div class="kpis">
       <div class="kpi w"><b>${ps.length}</b><span>pares apartados</span></div>
       <div class="kpi"><b>${nh}</b><span>para entregar hoy</span></div>
       <div class="kpi"><b>${nm}</b><span>para mañana</span></div>
-      <div class="kpi r"><b>${money(debe)}</b><span>por cobrar al entregar</span></div>
+      <div class="kpi r"><b>${money(debe)}</b><span>por cobrar${deben.length ? ` · ${deben.length} ya entregado${deben.length > 1 ? "s" : ""}` : ""}</span></div>
     </div>
     ${apMode === "local" ? `<div class="note"><b>Se guardan solo en este iPad.</b> Funcionan igual, pero para tenerlos respaldados crea el repo privado <b>sjfutsoccer-datos</b> en GitHub y agrégalo a tu clave. Se pasan solos.</div>` : ""}
     <button class="btn go big" id="newAp" style="width:100%;margin-bottom:18px">+ Nuevo apartado</button>
     ${ps.length ? `<div class="aps">${ps.map(apCard).join("")}</div>` : `<p class="hint" style="text-align:center;padding:30px 0">No tienes apartados pendientes.</p>`}
+    ${deben.length ? `<div class="done"><h3>Entregados que te deben</h3>${deben.map(a => { const w = waNum(a.telefono), m = `Hola ${a.cliente || ""}, te escribimos de SJ Fut Soccer. Te recordamos el pago de ${money(resto(a))} de tus ${a.modelo} talla ${a.talla}. ¡Gracias!`;
+      return `<div class="dl debe"><span><b>${esc(a.cliente || "Cliente")}</b> · ${esc(a.modelo)} t.${esc(a.talla)}<br><b style="color:var(--warn)">Debe ${money(resto(a))}</b>${a.nota ? ` · ${esc(a.nota)}` : ""}</span><span class="dacts">${w ? `<a class="btn" href="https://wa.me/${w}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">Cobrar</a>` : ""}<button class="btn go" data-pag="${esc(a.id)}">Ya pagó</button></span></div>`; }).join("")}</div>` : ""}
     ${ent.length ? `<div class="done"><h3>Últimos cerrados</h3>${ent.map(a => `<div class="dl"><span><b>${esc(a.cliente || "Cliente")}</b> · ${esc(a.modelo)} t.${esc(a.talla)}</span><span class="pill ${a.estado === "entregado" ? "g" : "r"}">${a.estado === "entregado" ? "Entregado" : "Cancelado"} ${esc(fdate((a.cerrado || "").slice(0, 10)))}</span></div>`).join("")}</div>` : ""}
     <div class="links"><a class="btn" href="./" target="_blank" rel="noopener">Ver la tienda</a></div>
   </main>`;
 }
+const resto = a => Math.max(0, (+a.total || 0) - (+a.abono || 0));
 function apCard(a) {
   const p = byId(a.productoId) || {}, resta = Math.max(0, (+a.total || 0) - (+a.abono || 0)), w = waNum(a.telefono);
   const msg = `Hola ${a.cliente || ""}, te escribimos de SJ Fut Soccer por tu apartado: ${a.modelo} talla ${a.talla}.`;
@@ -445,7 +454,20 @@ async function cerrarAp(id, estado) {
   if (estado === "cancelado") {
     const ok = await change(d => { const x = d.productos.find(y => y.id === a.productoId); if (x) x.stock[a.talla] = qty(x, a.talla) + 1; }, `Cancelado apartado: ${a.modelo} talla ${a.talla}`);
     draw(); toast(ok ? `Cancelado. La talla ${a.talla} volvió al inventario.` : "Cancelado, pero no se pudo devolver al stock. Súmalo a mano.");
-  } else { status("Guardado", "ok"); draw(); toast(`¡Entregado! ${a.cliente} · talla ${a.talla}`); }
+  } else {
+    const r = resto(a); status("Guardado", "ok");
+    if (r > 0) await changeAps(l => { const x = l.find(y => y.id === id); if (x) { x.abonoAntes = +x.abono || 0; x.abono = +x.total || 0; } }, `Cobrado: ${a.cliente}`);
+    draw();
+    if (r > 0) toast(`¡Entregado y cobrado ${money(r)}! ${a.cliente}`, () => debeAp(id), "No me ha pagado");
+    else toast(`¡Entregado! ${a.cliente} · talla ${a.talla}`);
+  }
+}
+async function debeAp(id) {
+  if (await changeAps(l => { const x = l.find(y => y.id === id); if (x) { x.abono = +x.abonoAntes || 0; x.debe = true; } }, "Entregado sin pagar")) { draw(); toast("Anotado: te debe el pago."); }
+}
+async function pagado(id) {
+  const a = aps.find(x => x.id === id); if (!a) return;
+  if (await changeAps(l => { const x = l.find(y => y.id === id); if (x) { x.abono = +x.total || 0; x.debe = false; x.pagado = new Date().toISOString(); } }, `Pagó: ${a.cliente}`)) { draw(); toast(`Listo, ${a.cliente} ya pagó.`); } else draw();
 }
 function arm(b, run) {
   if (!b.classList.contains("arm")) { const l = b.textContent; b.classList.add("arm"); b.textContent = "Toca otra vez para confirmar"; setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = l; } }, 4000); return; }
