@@ -1,7 +1,7 @@
 {
-"actualizado": "2026-12-18T12:00:00Z",
+"actualizado": "2026-12-18T14:30:00Z",
 "productos": [
-{"id": "p1", "marca": "Adidas", "modelo": "Predator", "color": "Coral / dorado", "precio": 65, "foto": "predator-coral-dorado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 0, "41": 1, "42": 0, "43": 2, "44": 1, "45": 1}},
+{"id": "p1", "marca": "Adidas", "modelo": "Predator", "color": "Coral / dorado", "precio": 65, "foto": "predator-coral-dorado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 0, "41": 0, "42": 0, "43": 2, "44": 1, "45": 1}},
 {"id": "p2", "marca": "Adidas", "modelo": "Predator", "color": "Blanco / rosado", "precio": 65, "foto": "predator-blanco-rosado.jpg", "stock": {"36": 2, "37": 2, "38": 1, "39": 1, "41": 1, "42": 1, "43": 0, "44": 1, "45": 1}},
 {"id": "p3", "marca": "Adidas", "modelo": "Predator", "color": "Rosado / dorado", "precio": 65, "foto": "predator-rosado-dorado.jpg", "stock": {"36": 2, "37": 1, "38": 1, "39": 2, "41": 2, "42": 2, "43": 2, "44": 2, "45": 1}},
 {"id": "p4", "marca": "Adidas", "modelo": "Predator", "color": "Blanco / rojo", "precio": 65, "foto": "predator-blanco-rojo.jpg", "stock": {"36": 2, "37": 2, "38": 0, "39": 2, "41": 3, "42": 2, "43": 2, "44": 2, "45": 1}},
